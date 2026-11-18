@@ -477,6 +477,11 @@ impl DeviceSession {
                         {
                             vertical
                         } else if x.abs() > y.abs() {
+                            if horizontal.is_none() && vertical.is_some() {
+                                // A vertical-only candidate may start sideways.
+                                // Keep it eligible until vertical intent resolves.
+                                return;
+                            }
                             horizontal.filter(|a| y.abs() <= a.tolerance)
                         } else {
                             // Allow finger placement noise to resolve into intent.
@@ -1050,6 +1055,53 @@ mod tests {
                 );
                 assert!(control.owns_vertical());
             }
+        }
+    }
+
+    #[test]
+    fn vertical_only_swipes_can_start_horizontally() {
+        for up in [false, true] {
+            let (mut session, control, tx, mut rx) = setup(false);
+            let mut settings = session.settings;
+            settings.overview = Some(ActionConfig {
+                vertical: true,
+                ..settings.workspace.unwrap()
+            });
+            settings.workspace = None;
+            let mut context = session.context.clone();
+            context.action = settings.overview.unwrap();
+            session = DeviceSession::new(context, settings, LayoutMode::Traditional);
+            let (overview, mut overview_rx) = crate::actor::channel();
+            *control.overview.lock() = Some(overview);
+            let sign = if up { 1.0 } else { -1.0 };
+            for (x, y) in [
+                (0.5, 0.5),
+                (0.504, 0.5 + sign * 0.001),
+                (0.56, 0.5 + sign * 0.001),
+                (0.56, 0.5 + sign * 0.04),
+            ] {
+                session.frame(&frame(3, x, y), 3, Duration::ZERO, &tx, &control);
+                assert_eq!(session.owner, Owner::Undecided);
+                assert!(overview_rx.try_recv().is_err());
+            }
+            for distance in [0.14, 0.2, -0.2] {
+                session.frame(
+                    &frame(3, 0.56, 0.5 + sign * distance),
+                    3,
+                    Duration::ZERO,
+                    &tx,
+                    &control,
+                );
+            }
+            let super::super::mission_control::Event::Gesture { open, .. } =
+                overview_rx.try_recv().unwrap().1
+            else {
+                panic!("overview gesture")
+            };
+            assert_eq!(open, up);
+            assert!(overview_rx.try_recv().is_err());
+            assert!(rx.try_recv().is_err());
+            assert!(control.owns_vertical());
         }
     }
 

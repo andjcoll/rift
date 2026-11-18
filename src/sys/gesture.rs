@@ -276,8 +276,11 @@ impl Filter {
             };
             // An ineligible axis must not reserve native delivery. Continue an
             // already-owned sequence through lift even after routing changes.
+            // A Rift-owned horizontal swipe can turn vertical; do not let that
+            // same contact session also open native Mission Control.
             if (if vertical {
-                !vertical_enabled || (owner.touching && !owner.vertical)
+                !vertical_enabled
+                    || (owner.touching && !owner.vertical && owner.owner != Owner::Rift)
             } else {
                 owner.touching && !owner.horizontal
             }) && sequence.arbitration.sequence == Sequence::Passing
@@ -470,6 +473,36 @@ mod tests {
                             !(enabled && consume)
                         );
                         // Suppression survives physical lift until native completion.
+                        owner.touching = false;
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn horizontal_ownership_suppresses_a_native_vertical_turn() {
+        for ty in [CGEventType(29), CGEventType(30)] {
+            for enabled in [false, true] {
+                for consume in [false, true] {
+                    let mut filter = Filter::default();
+                    let mut owner = Ownership {
+                        session: 1,
+                        owner: Owner::Rift,
+                        touching: true,
+                        horizontal: true,
+                        consume,
+                        ..Default::default()
+                    };
+                    let event = CGEvent::new(None).unwrap();
+                    CGEvent::set_integer_value_field(Some(&event), HID_TYPE, 23);
+                    CGEvent::set_integer_value_field(Some(&event), MOTION, 2);
+                    for phase in [1, 2, 4] {
+                        CGEvent::set_integer_value_field(Some(&event), PHASE, phase);
+                        assert_eq!(
+                            filter.forward(ty, &event, enabled, || Box::new(owner), |_| {}),
+                            !(enabled && consume)
+                        );
                         owner.touching = false;
                     }
                 }
