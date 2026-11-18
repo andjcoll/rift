@@ -628,12 +628,12 @@ pub struct GestureSettings {
     #[serde(default = "yes")]
     #[setting(label = "Consume macOS swipes", group = "main")]
     pub consume_dock_swipe: bool,
-    /// Swipe up to open Rift's Mission Control and down to dismiss it.
-    /// Requires Mission Control to be enabled (restart Rift after enabling it).
+    /// Swipe up to open Rift's Overview and down to dismiss it.
+    /// Requires Overview to be enabled (restart Rift after enabling it).
     #[serde(default)]
     #[setting(label = "Enabled", group = "mission_control")]
     pub mission_control_enabled: bool,
-    /// Number of fingers required for vertical Mission Control swipes.
+    /// Number of fingers required for vertical Overview swipes.
     #[serde(default = "default_swipe_fingers")]
     #[setting(label = "Fingers", group = "mission_control")]
     pub mission_control_fingers: usize,

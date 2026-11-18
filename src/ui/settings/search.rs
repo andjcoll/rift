@@ -207,8 +207,8 @@ const MANUAL: &[(Category, Option<LayoutMode>, &str, &str, &str)] = &[
         Mouse,
         None,
         "Mouse & Trackpad",
-        "Mission Control swipes",
-        "trackpad gestures fingers swipe up down overview haptic",
+        "Overview swipes",
+        "trackpad gestures fingers swipe up down overview mission control haptic",
     ),
     (
         Mouse,
@@ -354,7 +354,7 @@ fn catalog() -> &'static [Entry] {
                 group,
                 Mouse,
                 None,
-                "Mouse & Trackpad › Mission Control swipes",
+                "Mouse & Trackpad › Overview swipes",
             );
         }
         append::<ScrollingGestureSettings>(
